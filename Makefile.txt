@@ -1,0 +1,67 @@
+# ============================================================
+# COMP528 CA3 - Infection Simulation
+# Builds both Serial and Parallel (OpenMP) versions
+# 
+# ============================================================
+
+# Compiler and flags
+CC = gcc
+CFLAGS = -O2 -lm
+OMPFLAGS = -fopenmp
+
+# Targets
+SERIAL = gccserial
+PARALLEL = gccshared
+
+# Source files
+SRCSERIAL = main_serial.c file_reader.c
+SRCOMP = main_shared.c file_reader.c
+
+# ============================================================
+# Default target: build both versions
+# ============================================================
+all: $(SERIAL) $(PARALLEL)
+
+# ------------------------------------------------------------
+# Serial version (no OpenMP)
+# ------------------------------------------------------------
+$(SERIAL): $(SRCSERIAL)
+	$(CC) -O2 -o $(SERIAL) $(SRCSERIAL) -lm
+	@echo "? Built serial version: $(SERIAL)"
+
+# ------------------------------------------------------------
+# Parallel OpenMP version
+# ------------------------------------------------------------
+$(PARALLEL): $(SRCOMP)
+	$(CC) -O2 $(OMPFLAGS) -o $(PARALLEL) $(SRCOMP) -lm
+	@echo "? Built parallel version: $(PARALLEL)"
+
+
+# ------------------------------------------------------------
+# Run quick correctness tests (pop_5_5.dat)
+# ------------------------------------------------------------
+test: all
+	@echo "Running Serial Version..."
+	./$(SERIAL) 2 2 10000 pop_5_5.dat
+	@echo ""
+	@echo "Running Parallel Version (4 threads)..."
+	export OMP_NUM_THREADS=4 && ./$(PARALLEL) 2 2 10000 pop_5_5.dat
+
+# ------------------------------------------------------------
+# Performance scaling test (for report)
+# ------------------------------------------------------------
+scaling: $(PARALLEL)
+	@echo "Testing parallel scaling on pop_20_20.dat"
+	@for t in 1 2 4 8 16; do \
+		echo "Threads: $$t"; \
+		export OMP_NUM_THREADS=$$t; \
+		./$(PARALLEL) 3 2 10000 pop_20_20.dat; \
+		echo ""; \
+	done
+
+# ------------------------------------------------------------
+# Clean all compiled files
+# ------------------------------------------------------------
+clean:
+	rm -f $(SERIAL) $(PARALLEL)
+	@echo "?? Cleaned build files."
